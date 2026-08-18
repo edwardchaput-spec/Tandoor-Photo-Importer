@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Scan a recipe{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Cookbook → Tandoor</p>
+  <h1>Turn a recipe photo into a clean, editable recipe.</h1>
+  <p class="lede">Take one clear photo. The text stays on your local OCR and Ollama services. You review every field before anything reaches Tandoor.</p>
+</section>
+
+<form class="card upload-card" action="{{ url_for('scan') }}" method="post" enctype="multipart/form-data" id="scan-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="photo-picker" for="photo">
+    <span class="camera-icon" aria-hidden="true">⌁</span>
+    <strong id="photo-label">Take or choose a photo</strong>
+    <span>JPEG, PNG, or WebP · one typed recipe page · up to 20 MB</span>
+  </label>
+  <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+  <img class="photo-preview" id="preview" alt="Selected recipe page preview" hidden>
+  <button class="button primary" type="submit" id="scan-button">Scan recipe</button>
+  <div class="processing" id="processing" hidden>
+    <span class="spinner"></span>
+    <span>Reading and structuring your recipe… this can take a minute.</span>
+  </div>
+</form>
+
+<section class="tips">
+  <h2>For the cleanest Pixel photo</h2>
+  <div class="tip-grid">
+    <article><strong>Fill the frame</strong><span>Keep all four page edges visible with minimal table or background.</span></article>
+    <article><strong>Stay parallel</strong><span>Hold the phone directly above the page, not at an angle.</span></article>
+    <article><strong>Use soft light</strong><span>Avoid flash glare and strong shadows across the text.</span></article>
+  </div>
+</section>
+{% endblock %}

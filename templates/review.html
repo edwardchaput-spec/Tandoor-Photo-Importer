@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Review {{ recipe.title or "recipe" }}{% endblock %}
+{% block content %}
+<section class="review-heading">
+  <div>
+    <p class="eyebrow">Mandatory review</p>
+    <h1>Check every field.</h1>
+    <p>OCR and AI can misread quantities. Nothing is sent until you confirm below.</p>
+  </div>
+  <img class="page-thumb" src="{{ url_for('draft_image', draft_id=draft.id) }}" alt="Uploaded cookbook page">
+</section>
+
+{% if draft.submitted %}
+<div class="message success">Already imported to Tandoor as recipe #{{ draft.tandoor_recipe_id }}. Submitting again is disabled.</div>
+{% elif draft.submission_state in ("submitting", "uncertain") %}
+<div class="message error">This draft has an unresolved import attempt. Check Tandoor before attempting any retry.</div>
+{% endif %}
+
+<form class="review-form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="card form-section">
+    <div class="section-title"><span>1</span><h2>Recipe details</h2></div>
+    <label class="field wide">Title <input name="title" value="{{ recipe.title }}" required maxlength="128"></label>
+    <label class="field wide">Description <textarea name="description" rows="3">{{ recipe.description }}</textarea></label>
+    <div class="field-grid three">
+      <label class="field">Servings <input name="servings" value="{{ recipe.servings }}" placeholder="6" maxlength="64"></label>
+      <label class="field">Prep time <input name="prep_time" value="{{ recipe.prep_time }}" placeholder="20 minutes" maxlength="64"></label>
+      <label class="field">Cook time <input name="cook_time" value="{{ recipe.cook_time }}" placeholder="1 hour" maxlength="64"></label>
+    </div>
+  </section>
+
+  <section class="card form-section">
+    <div class="section-title"><span>2</span><h2>Ingredients</h2></div>
+    <div id="ingredients" class="repeat-list">
+      {% for item in recipe.ingredients %}
+      <div class="repeat-item ingredient-item">
+        <div class="item-head"><strong>Ingredient <span class="item-number">{{ loop.index }}</span></strong><button class="text-button remove-item" type="button">Remove</button></div>
+        <label class="field wide">Original line <input name="ingredient_raw" value="{{ item.raw }}" placeholder="1 tbsp olive oil" maxlength="512"></label>
+        <div class="ingredient-grid">
+          <label class="field">Amount <input name="ingredient_amount" value="{{ item.amount }}" inputmode="decimal" placeholder="1" maxlength="64"></label>
+          <label class="field">Unit <input name="ingredient_unit" value="{{ item.unit }}" placeholder="tbsp" maxlength="128"></label>
+          <label class="field food-field">Food <input name="ingredient_food" value="{{ item.food }}" placeholder="olive oil" maxlength="256"></label>
+        </div>
+        <label class="field wide">Preparation / note <input name="ingredient_note" value="{{ item.note }}" placeholder="finely chopped" maxlength="256"></label>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="button secondary add-item" data-target="ingredients" type="button">+ Add ingredient</button>
+  </section>
+
+  <section class="card form-section">
+    <div class="section-title"><span>3</span><h2>Instructions</h2></div>
+    <div id="steps" class="repeat-list">
+      {% for step in recipe.steps %}
+      <div class="repeat-item step-item">
+        <div class="item-head"><strong>Step <span class="item-number">{{ loop.index }}</span></strong><button class="text-button remove-item" type="button">Remove</button></div>
+        <label class="field wide"><span class="sr-only">Step text</span><textarea name="step_text" rows="4" required maxlength="5000">{{ step.text }}</textarea></label>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="button secondary add-item" data-target="steps" type="button">+ Add step</button>
+  </section>
+
+  <section class="card form-section">
+    <div class="section-title"><span>4</span><h2>Notes & source</h2></div>
+    <label class="field wide">Notes <textarea name="notes" rows="3" maxlength="5000">{{ recipe.notes }}</textarea></label>
+    <div class="field-grid three">
+      <label class="field">Book title <input name="book_title" value="{{ recipe.book_title }}" maxlength="128"></label>
+      <label class="field">Author <input name="book_author" value="{{ recipe.book_author }}" maxlength="128"></label>
+      <label class="field">Page <input name="page_number" value="{{ recipe.page_number }}" inputmode="numeric" maxlength="64"></label>
+    </div>
+    <p class="tag-preview">Tags: <code>ocr-scan</code>{% if recipe.book_title %} <code>book:…</code>{% endif %}{% if recipe.book_author %} <code>author:…</code>{% endif %}{% if recipe.page_number %} <code>page:…</code>{% endif %}</p>
+  </section>
+
+  <details class="card diagnostics">
+    <summary>OCR details</summary>
+    <p>{{ orientation }} · layout mode {{ draft.diagnostics.selected_psm }}</p>
+    {% if draft.diagnostics.quality_warnings %}
+    <ul>{% for warning in draft.diagnostics.quality_warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+    {% endif %}
+    <pre>{{ draft.ocr_text }}</pre>
+  </details>
+
+  <section class="card submit-card">
+    <label class="confirm-row">
+      <input type="checkbox" name="review_confirmed" value="yes" {% if draft.submitted or draft.submission_state in ("submitting", "uncertain") %}disabled{% endif %}>
+      <span><strong>I reviewed the title, quantities, ingredients, and every step.</strong><small>This confirmation is required before creating the recipe.</small></span>
+    </label>
+    <div class="action-row">
+      <button class="button secondary" formaction="{{ url_for('save_review', draft_id=draft.id) }}" {% if draft.submitted %}disabled{% endif %}>Save draft</button>
+      <button class="button primary" formaction="{{ url_for('submit', draft_id=draft.id) }}" {% if draft.submitted or draft.submission_state in ("submitting", "uncertain") %}disabled{% endif %}>Import to Tandoor</button>
+    </div>
+  </section>
+</form>
+
+{% if draft.submission_state == "uncertain" %}
+<form class="card submit-card" action="{{ url_for('resolve_uncertain_submission', draft_id=draft.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="confirm-row">
+    <input type="checkbox" name="verified_absent" value="yes">
+    <span><strong>I checked Tandoor and this recipe was not created.</strong><small>This clears the retry block; the full review confirmation is still required to import.</small></span>
+  </label>
+  <button class="button secondary" type="submit">Allow a new import attempt</button>
+</form>
+{% endif %}
+
+<form action="{{ url_for('delete_draft', draft_id=draft.id) }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="text-button" type="submit">Delete this draft and source photo</button>
+</form>
+
+<template id="ingredient-template">
+  <div class="repeat-item ingredient-item">
+    <div class="item-head"><strong>Ingredient <span class="item-number"></span></strong><button class="text-button remove-item" type="button">Remove</button></div>
+    <label class="field wide">Original line <input name="ingredient_raw" placeholder="1 tbsp olive oil" maxlength="512"></label>
+    <div class="ingredient-grid">
+      <label class="field">Amount <input name="ingredient_amount" inputmode="decimal" placeholder="1" maxlength="64"></label>
+      <label class="field">Unit <input name="ingredient_unit" placeholder="tbsp" maxlength="128"></label>
+      <label class="field food-field">Food <input name="ingredient_food" placeholder="olive oil" maxlength="256"></label>
+    </div>
+    <label class="field wide">Preparation / note <input name="ingredient_note" placeholder="finely chopped" maxlength="256"></label>
+  </div>
+</template>
+<template id="step-template">
+  <div class="repeat-item step-item">
+    <div class="item-head"><strong>Step <span class="item-number"></span></strong><button class="text-button remove-item" type="button">Remove</button></div>
+    <label class="field wide"><span class="sr-only">Step text</span><textarea name="step_text" rows="4" required maxlength="5000"></textarea></label>
+  </div>
+</template>
+{% endblock %}

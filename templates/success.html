@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Recipe imported{% endblock %}
+{% block content %}
+<section class="card success-card">
+  <div class="success-check">✓</div>
+  <p class="eyebrow">Import complete</p>
+  <h1>{{ recipe.title }}</h1>
+  <p>Created safely in Tandoor{% if result.id %} as recipe #{{ result.id }}{% endif %}. This draft cannot be submitted again.</p>
+  <div class="action-row centered">
+    {% if result.id and tandoor_public_url %}<a class="button primary" href="{{ tandoor_public_url }}/view/recipe/{{ result.id }}">Open in Tandoor</a>{% endif %}
+    <a class="button secondary" href="{{ url_for('index') }}">Scan another</a>
+  </div>
+</section>
+{% endblock %}

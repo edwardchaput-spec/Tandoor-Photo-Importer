@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+!.env.example
+*.log
+out/
+data/
+test*.jpg
+test*.jpeg
+test*.png
+AGENTS.local.md
+*.preprocessed.png

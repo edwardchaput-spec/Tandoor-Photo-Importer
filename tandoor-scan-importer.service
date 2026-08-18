@@ -1,0 +1,35 @@
+[Unit]
+Description=Tandoor Scan Importer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tandoor-scan-importer
+Group=tandoor-scan-importer
+WorkingDirectory=/opt/tandoor-scan-importer
+EnvironmentFile=/opt/tandoor-scan-importer/.env
+ExecStart=/opt/tandoor-scan-importer/.venv/bin/gunicorn --workers 1 --threads 1 --timeout 720 --bind 127.0.0.1:8088 web_app:app
+Restart=on-failure
+RestartSec=5
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tandoor-scan-importer/data
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+TasksMax=64
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target
